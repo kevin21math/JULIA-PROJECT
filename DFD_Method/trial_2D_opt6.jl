@@ -250,7 +250,7 @@ function run_simulation()
     D1 = BSplineKit.Derivative(1)
     D0 = BSplineKit.Derivative(0)
 
-    # --- Pre-pass: build all bases so cross-domain Galerkin matrices can reference neighbors ---
+  
     all_x1bases = Vector{BSplineBasis}(undef, ndomains)
     all_x2bases = Vector{BSplineBasis}(undef, ndomains)
     all_y1bases = Vector{BSplineBasis}(undef, ndomains)
@@ -311,11 +311,10 @@ function run_simulation()
         Kx  = galerkin_cross(x2basis, x1basis, (D0, D1))
         Ky  = galerkin_cross(y2basis, y1basis, (D0, D1))
 
-        # FIX 1: Correct signs on Qx_minus / Qy_minus to match original
         Qx_plus  = (+1.0) .* (qx2plus  * qx1plus')
-        Qx_minus = (-1.0) .* (qx2minus * qx1minus')   # negative sign — matches original
+        Qx_minus = (-1.0) .* (qx2minus * qx1minus')   
         Qy_plus  = (+1.0) .* (qy2plus  * qy1plus')
-        Qy_minus = (-1.0) .* (qy2minus * qy1minus')   # negative sign — matches original
+        Qy_minus = (-1.0) .* (qy2minus * qy1minus')   
 
         Dx1 = Kx - alphaxm[idx] * Qx_minus - alphaxp[idx] * Qx_plus
         Dy1 = Ky - alphaym[idy] * Qy_minus - alphayp[idy] * Qy_plus
@@ -386,21 +385,18 @@ function run_simulation()
         return (1.0 - 2.0 * arg^2) * exp(-arg^2)
     end
 
-    # FIX 2: Proper leapfrog initialisation matching the original code.
-    # The original computes Uxhat1 = (dt²/2ρ)*F at t=dt as the first step,
-    # setting Uxhat_old = 0, Uxhat = Uxhat1, then entering the loop from i=1.
-    # Replicate that here before we allocate SimulationData.
+    
     for j in 1:ndomains
         dom = domain_list[j]
-        src_amp_init = ricker_wavelet(dt, f0, t0)   # t = 1*dt, same as original
+        src_amp_init = ricker_wavelet(dt, f0, t0)   
         if (x_s_global >= dom.x_min && x_s_global <= dom.x_max &&
             y_s_global >= dom.y_min && y_s_global <= dom.y_max)
             dom.F_hat_x .= project_point_source(dom.x1basis, dom.y1basis,
                                                 dom.LX1, dom.LY1,
                                                 x_s_global, y_s_global, src_amp_init)
         end
-        # Uxhat_old = 0  (already zeros)
-        dom.Uxhat .= (dt^2 / (2 * rho)) .* dom.F_hat_x   # half-step
+        
+        dom.Uxhat .= (dt^2 / (2 * rho)) .* dom.F_hat_x   
         dom.Uyhat .= (dt^2 / (2 * rho)) .* dom.F_hat_y
 
         dom.Ux .= from_hat(dom.Uxhat, dom.LX1, dom.LY1)
@@ -470,26 +466,23 @@ function run_simulation()
             fill!(dom.F_hat_y, 0.0)
         end
 
-        # ------------------------------------------------------------------ #
-        # STEP A — compute displacement boundary traces and exchange          #
-        # ------------------------------------------------------------------ #
         for j in 1:ndomains
             dom = sim_data.domains[j]
 
-            # Left/right traces (row vectors: 1 × N_uy)
+            
             dom.ux_out_minus .= dom.qx1minus' * dom.Ux
             dom.ux_out_plus  .= dom.qx1plus'  * dom.Ux
             dom.uy_out_minus .= dom.qx1minus' * dom.Uy
             dom.uy_out_plus  .= dom.qx1plus'  * dom.Uy
 
-            # Bottom/top traces (column vectors: N_ux × 1)
+            
             dom.ux_out_bottom .= dom.Ux * reshape(dom.qy1minus, :, 1)
             dom.ux_out_top    .= dom.Ux * reshape(dom.qy1plus,  :, 1)
             dom.uy_out_bottom .= dom.Uy * reshape(dom.qy1minus, :, 1)
             dom.uy_out_top    .= dom.Uy * reshape(dom.qy1plus,  :, 1)
         end
 
-        # Exchange: each domain pushes its outgoing trace into its neighbor's incoming slot
+        
         for j in 1:ndomains
             dom = sim_data.domains[j]
             (left, right, bottom, top) = get_neighbors(dom.ix, dom.iy,
@@ -502,20 +495,17 @@ function run_simulation()
                 sim_data.domains[right].ux_in_left .= dom.ux_out_plus
                 sim_data.domains[right].uy_in_left .= dom.uy_out_plus
             end
-            # FIX 3: correct bottom/top exchange directions (was swapped in buggy version)
+            
             if bottom !== nothing
-                sim_data.domains[bottom].ux_in_top .= dom.ux_out_bottom   # bottom neighbor gets our bottom trace
+                sim_data.domains[bottom].ux_in_top .= dom.ux_out_bottom   #
                 sim_data.domains[bottom].uy_in_top .= dom.uy_out_bottom
             end
             if top    !== nothing
-                sim_data.domains[top].ux_in_bottom .= dom.ux_out_top      # top neighbor gets our top trace
+                sim_data.domains[top].ux_in_bottom .= dom.ux_out_top      
                 sim_data.domains[top].uy_in_bottom .= dom.uy_out_top
             end
         end
 
-        # ------------------------------------------------------------------ #
-        # STEP B — compute stress from displacements                         #
-        # ------------------------------------------------------------------ #
         for j in 1:ndomains
             dom = sim_data.domains[j]
 
@@ -557,9 +547,6 @@ function run_simulation()
             dom.Syy .= from_hat(σyy_hat, dom.LX2, dom.LY2)
         end
 
-        # ------------------------------------------------------------------ #
-        # STEP C — compute stress boundary traces and exchange               #
-        # ------------------------------------------------------------------ #
         for j in 1:ndomains
             dom = sim_data.domains[j]
 
@@ -586,7 +573,7 @@ function run_simulation()
                 sim_data.domains[right].sxx_in_left .= dom.sxx_out_plus
                 sim_data.domains[right].syx_in_left .= dom.syx_out_plus
             end
-            # FIX 4: same corrected direction as displacement exchange
+            
             if bottom !== nothing
                 sim_data.domains[bottom].sxy_in_top .= dom.sxy_out_bottom
                 sim_data.domains[bottom].syy_in_top .= dom.syy_out_bottom
@@ -597,9 +584,6 @@ function run_simulation()
             end
         end
 
-        # ------------------------------------------------------------------ #
-        # STEP D — time integration (leapfrog)                               #
-        # ------------------------------------------------------------------ #
         for j in 1:ndomains
             dom = sim_data.domains[j]
 
@@ -626,11 +610,10 @@ function run_simulation()
             Syx10_hat = to_hat(Syx10_star, dom.LX1, dom.LY1)
             Syy01_hat = to_hat(Syy01_star, dom.LX1, dom.LY1)
 
-            # Save current hat fields before overwriting
+            
             sim_data.Ux_plot_buffer1 .= dom.Uxhat
             sim_data.Ux_plot_buffer2 .= dom.Uyhat
 
-            # Leapfrog update
             dom.Uxhat .= 2 .* sim_data.Ux_plot_buffer1 .- dom.Uxhat_old .+
                           (sim_data.dt^2 / sim_data.rho) .* (Sxx10_hat .+ Sxy01_hat .+ dom.F_hat_x)
             dom.Uyhat .= 2 .* sim_data.Ux_plot_buffer2 .- dom.Uyhat_old .+
@@ -642,10 +625,6 @@ function run_simulation()
             dom.Ux .= from_hat(dom.Uxhat, dom.LX1, dom.LY1)
             dom.Uy .= from_hat(dom.Uyhat, dom.LX1, dom.LY1)
         end
-
-        # ------------------------------------------------------------------ #
-        # Plotting                                                            #
-        # ------------------------------------------------------------------ #
         if i % frame_rate == 0
             Ux_total = sim_data.Ux_global_plot
             fill!(Ux_total, 0.0)
