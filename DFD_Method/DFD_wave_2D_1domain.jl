@@ -1,6 +1,6 @@
 using SparseArrays, BSplineKit, LinearAlgebra, QuadGK, Plots,FastGaussQuadrature
-include("C:\\Users\\hp\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\galerkin_cross.jl")
-include("C:\\Users\\hp\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\shifted_knots.jl")
+include("C:\\Users\\LENOVO\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\galerkin_cross.jl")
+include("C:\\Users\\LENOVO\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\shifted_knots.jl")
 
 function to_hat(U::Matrix{Float64}, LX::LowerTriangular, LY::LowerTriangular)  
     return LX\U/LY'

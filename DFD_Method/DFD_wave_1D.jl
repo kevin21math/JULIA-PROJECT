@@ -1,8 +1,8 @@
 using SparseArrays, BSplineKit, LinearAlgebra, QuadGK, Plots
 
 #add the path to the galerkin_cross.jl and shifted_knots.jl files from where it's stored
-include("C:\\Users\\hp\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\shifted_knots.jl")
-include("C:\\Users\\hp\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\galerkin_cross.jl")
+include("C:\\Users\\LENOVO\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\galerkin_cross.jl")
+include("C:\\Users\\LENOVO\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\shifted_knots.jl")
 
 v = 3000
 rho = 2500

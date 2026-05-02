@@ -13,7 +13,7 @@ function MainSource()
     juliadivcmap[5] = RGBA{Float64}(200/255,0/255,0/255, 1.)
     wave_colors     = cgrad(juliadivcmap, length(juliadivcmap), categorical=false, rev=false)
     
-    # Spatial extent
+    # Spatial extentsion parameter 
     l  = (x = 25, y = 25)
 
     # Discretization

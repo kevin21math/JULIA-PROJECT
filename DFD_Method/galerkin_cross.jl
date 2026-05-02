@@ -27,11 +27,29 @@ function galerkin_cross(basis_test::BSplineBasis, basis_trial::BSplineBasis,
         xq = mid .+ half .* ξ_ref
         wq = half .* ω_ref
         nq = length(xq)
+
+        # for q in 1:nq
+        #     x = xq[q]; w = wq[q]
+        #     vals_test  = [evaluate(basis_test, i, x, Dtest)  for i in 1:nb_test]
+        #     vals_trial = [evaluate(basis_trial, j, x, Dtrial) for j in 1:nb_trial]
+        #     M .+= w .* (vals_test * transpose(vals_trial))
+        # end
+        vals_test  = zeros(nb_test)
+        vals_trial = zeros(nb_trial)
+
         for q in 1:nq
             x = xq[q]; w = wq[q]
-            vals_test  = [evaluate(basis_test, i, x, Dtest)  for i in 1:nb_test]
-            vals_trial = [evaluate(basis_trial, j, x, Dtrial) for j in 1:nb_trial]
-            M .+= w .* (vals_test * transpose(vals_trial))
+
+            @inbounds for i in 1:nb_test
+                vals_test[i] = evaluate(basis_test, i, x, Dtest)
+            end
+            @inbounds for j in 1:nb_trial
+                vals_trial[j] = evaluate(basis_trial, j, x, Dtrial)
+            end
+
+            @inbounds for i in 1:nb_test, j in 1:nb_trial
+                M[i, j] += w * vals_test[i] * vals_trial[j]
+            end
         end
     end
     return M
