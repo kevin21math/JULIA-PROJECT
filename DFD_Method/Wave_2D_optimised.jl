@@ -1,6 +1,5 @@
 using SparseArrays, BSplineKit, LinearAlgebra, LinearAlgebra.BLAS, QuadGK, Plots, FastGaussQuadrature, Colors
 using BenchmarkTools
-using Profile, PProf
 
 include("C:\\Users\\LENOVO\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\galerkin_cross.jl")
 include("C:\\Users\\LENOVO\\Downloads\\VS CODE PRG\\julia project\\DFD_Method\\shifted_knots.jl")
@@ -52,12 +51,10 @@ Base.@kwdef mutable struct DomainData
     N_sigmax::Int
     N_uy::Int
     N_sigmay::Int
-
     LX1::Matrix{Float64}
     LX2::Matrix{Float64}
     LY1::Matrix{Float64}
     LY2::Matrix{Float64}
-
     qx1plus::Vector{Float64}
     qx1minus::Vector{Float64}
     qx2plus::Vector{Float64}
@@ -66,7 +63,6 @@ Base.@kwdef mutable struct DomainData
     qy1minus::Vector{Float64}
     qy2plus::Vector{Float64}
     qy2minus::Vector{Float64}
-
     bx1plus::Vector{Float64}
     bx1minus::Vector{Float64}
     bx2plus::Vector{Float64}
@@ -75,14 +71,12 @@ Base.@kwdef mutable struct DomainData
     by1minus::Vector{Float64}
     by2plus::Vector{Float64}
     by2minus::Vector{Float64}
-
     Dx0::Matrix{Float64}
     Dy0::Matrix{Float64}
     Dx1::Matrix{Float64}
     Dy1::Matrix{Float64}
     Kx::Matrix{Float64}
     Ky::Matrix{Float64}
-
     Dx1bottom::Matrix{Float64}
     Dx2bottom::Matrix{Float64}
     Dx1top::Matrix{Float64}
@@ -91,24 +85,18 @@ Base.@kwdef mutable struct DomainData
     Dy2left::Matrix{Float64}
     Dy1right::Matrix{Float64}
     Dy2right::Matrix{Float64}
-
     Ux::Matrix{Float64}
     Uy::Matrix{Float64}
-
     Uxhat::Matrix{Float64}
     Uyhat::Matrix{Float64}
-
     Uxhat_old::Matrix{Float64}
     Uyhat_old::Matrix{Float64}
-
     Sxx::Matrix{Float64}
     Sxy::Matrix{Float64}
     Syx::Matrix{Float64}
     Syy::Matrix{Float64}
-
     F_hat_x::Matrix{Float64}
     F_hat_y::Matrix{Float64}
-
     ux_out_minus::Matrix{Float64}
     ux_out_plus::Matrix{Float64}
     uy_out_minus::Matrix{Float64}
@@ -117,7 +105,6 @@ Base.@kwdef mutable struct DomainData
     ux_out_top::Matrix{Float64}
     uy_out_bottom::Matrix{Float64}
     uy_out_top::Matrix{Float64}
-
     sxx_out_minus::Matrix{Float64}
     sxx_out_plus::Matrix{Float64}
     syx_out_minus::Matrix{Float64}
@@ -126,7 +113,6 @@ Base.@kwdef mutable struct DomainData
     sxy_out_top::Matrix{Float64}
     syy_out_bottom::Matrix{Float64}
     syy_out_top::Matrix{Float64}
-
     ux_in_left::Matrix{Float64}
     ux_in_right::Matrix{Float64}
     uy_in_left::Matrix{Float64}
@@ -135,7 +121,6 @@ Base.@kwdef mutable struct DomainData
     ux_in_top::Matrix{Float64}
     uy_in_bottom::Matrix{Float64}
     uy_in_top::Matrix{Float64}
-
     sxx_in_left::Matrix{Float64}
     sxx_in_right::Matrix{Float64}
     syx_in_left::Matrix{Float64}
@@ -144,7 +129,6 @@ Base.@kwdef mutable struct DomainData
     sxy_in_top::Matrix{Float64}
     syy_in_bottom::Matrix{Float64}
     syy_in_top::Matrix{Float64}
-
     x_min::Float64
     x_max::Float64
     y_min::Float64
@@ -176,26 +160,21 @@ Base.@kwdef struct SimulationData
     source_ix_global::Int
     source_iy_global::Int
     custom_colors::Any
-
     Ux_global_plot::Matrix{Float64}
     Ux_plot_buffer1::Matrix{Float64}
     Ux_plot_buffer2::Matrix{Float64}
-
     Ustar_workspace_real1::Matrix{Float64}
     Ustar_workspace_real2::Matrix{Float64}
     Ustar_workspace_real3::Matrix{Float64}
     Ustar_workspace_real4::Matrix{Float64}
-
     Sxx_workspace_real::Matrix{Float64}
     Sxy_workspace_real::Matrix{Float64}
     Syx_workspace_real::Matrix{Float64}
     Syy_workspace_real::Matrix{Float64}
-
     Uhat_workspace_hat1::Matrix{Float64}
     Uhat_workspace_hat2::Matrix{Float64}
     Uhat_workspace_hat3::Matrix{Float64}
     Uhat_workspace_hat4::Matrix{Float64}
-
     Sxx10_hat_workspace::Matrix{Float64}
     Sxy01_hat_workspace::Matrix{Float64}
     Syx10_hat_workspace::Matrix{Float64}
@@ -212,7 +191,6 @@ function run_simulation()
     T   = 1.4e-4
     n   = Int(round(T / dt))
     
-
     a, b    = 0.0, 1.0
     order   = 4
     nx_dom  = 10
@@ -389,11 +367,8 @@ function run_simulation()
     for j in 1:ndomains
         dom = domain_list[j]
         src_amp_init = ricker_wavelet(dt, f0, t0)   
-        if (x_s_global >= dom.x_min && x_s_global <= dom.x_max &&
-            y_s_global >= dom.y_min && y_s_global <= dom.y_max)
-            dom.F_hat_x .= project_point_source(dom.x1basis, dom.y1basis,
-                                                dom.LX1, dom.LY1,
-                                                x_s_global, y_s_global, src_amp_init)
+        if (x_s_global >= dom.x_min && x_s_global <= dom.x_max && y_s_global >= dom.y_min && y_s_global <= dom.y_max)
+            dom.F_hat_x .= project_point_source(dom.x1basis, dom.y1basis, dom.LX1, dom.LY1, x_s_global, y_s_global, src_amp_init)
         end
         
         dom.Uxhat .= (dt^2 / (2 * rho)) .* dom.F_hat_x   
@@ -451,15 +426,11 @@ function run_simulation()
     for i in 1:sim_data.n_steps
         current_t = i * sim_data.dt
 
-        # --- Update source forcing ---
         src_amp = ricker_wavelet(current_t, sim_data.f0, sim_data.t0)
         for j in 1:ndomains
             dom = sim_data.domains[j]
-            if (x_s_global >= dom.x_min && x_s_global <= dom.x_max &&
-                y_s_global >= dom.y_min && y_s_global <= dom.y_max)
-                dom.F_hat_x .= project_point_source(dom.x1basis, dom.y1basis,
-                                                    dom.LX1, dom.LY1,
-                                                    x_s_global, y_s_global, src_amp)
+            if (x_s_global >= dom.x_min && x_s_global <= dom.x_max && y_s_global >= dom.y_min && y_s_global <= dom.y_max)
+                dom.F_hat_x .= project_point_source(dom.x1basis, dom.y1basis, dom.LX1, dom.LY1, x_s_global, y_s_global, src_amp)
             else
                 fill!(dom.F_hat_x, 0.0)
             end
@@ -485,8 +456,7 @@ function run_simulation()
         
         for j in 1:ndomains
             dom = sim_data.domains[j]
-            (left, right, bottom, top) = get_neighbors(dom.ix, dom.iy,
-                                                        sim_data.nx_dom, sim_data.ny_dom)
+            (left, right, bottom, top) = get_neighbors(dom.ix, dom.iy, sim_data.nx_dom, sim_data.ny_dom)
             if left   !== nothing
                 sim_data.domains[left].ux_in_right .= dom.ux_out_minus
                 sim_data.domains[left].uy_in_right .= dom.uy_out_minus
@@ -514,18 +484,10 @@ function run_simulation()
             Ustary10 = sim_data.Ustar_workspace_real3
             Ustary01 = sim_data.Ustar_workspace_real4
 
-            Ustarx10 .= dom.Dx1 * dom.Ux * dom.Dy0' .+
-                         dom.bx2minus * dom.ux_in_left  * dom.Dy2left'  .+
-                         dom.bx2plus  * dom.ux_in_right * dom.Dy2right'
-            Ustarx01 .= dom.Dx0 * dom.Ux * dom.Dy1' .+
-                         dom.Dx2bottom * dom.ux_in_bottom * dom.by2minus' .+
-                         dom.Dx2top    * dom.ux_in_top    * dom.by2plus'
-            Ustary10 .= dom.Dx1 * dom.Uy * dom.Dy0' .+
-                         dom.bx2minus * dom.uy_in_left  * dom.Dy2left'  .+
-                         dom.bx2plus  * dom.uy_in_right * dom.Dy2right'
-            Ustary01 .= dom.Dx0 * dom.Uy * dom.Dy1' .+
-                         dom.Dx2bottom * dom.uy_in_bottom * dom.by2minus' .+
-                         dom.Dx2top    * dom.uy_in_top    * dom.by2plus'
+            Ustarx10 .= dom.Dx1 * dom.Ux * dom.Dy0' .+ dom.bx2minus * dom.ux_in_left  * dom.Dy2left'  .+ dom.bx2plus  * dom.ux_in_right * dom.Dy2right'
+            Ustarx01 .= dom.Dx0 * dom.Ux * dom.Dy1' .+ dom.Dx2bottom * dom.ux_in_bottom * dom.by2minus' .+ dom.Dx2top    * dom.ux_in_top    * dom.by2plus'
+            Ustary10 .= dom.Dx1 * dom.Uy * dom.Dy0' .+ dom.bx2minus * dom.uy_in_left  * dom.Dy2left'  .+ dom.bx2plus  * dom.uy_in_right * dom.Dy2right'
+            Ustary01 .= dom.Dx0 * dom.Uy * dom.Dy1' .+ dom.Dx2bottom * dom.uy_in_bottom * dom.by2minus' .+ dom.Dx2top    * dom.uy_in_top    * dom.by2plus'
 
             Uhat_x10 = sim_data.Uhat_workspace_hat1
             Uhat_x01 = sim_data.Uhat_workspace_hat2
@@ -563,8 +525,7 @@ function run_simulation()
 
         for j in 1:ndomains
             dom = sim_data.domains[j]
-            (left, right, bottom, top) = get_neighbors(dom.ix, dom.iy,
-                                                        sim_data.nx_dom, sim_data.ny_dom)
+            (left, right, bottom, top) = get_neighbors(dom.ix, dom.iy, sim_data.nx_dom, sim_data.ny_dom)
             if left   !== nothing
                 sim_data.domains[left].sxx_in_right .= dom.sxx_out_minus
                 sim_data.domains[left].syx_in_right .= dom.syx_out_minus
@@ -592,18 +553,10 @@ function run_simulation()
             Syx10_star = sim_data.Syx10_hat_workspace
             Syy01_star = sim_data.Syy01_hat_workspace
 
-            Sxx10_star .= -(dom.Dx1' * dom.Sxx * dom.Dy0) .+
-                            dom.bx1minus * dom.sxx_in_left  * dom.Dy1left'  .+
-                            dom.bx1plus  * dom.sxx_in_right * dom.Dy1right'
-            Sxy01_star .= -(dom.Dx0' * dom.Sxy * dom.Dy1) .+
-                            dom.Dx1bottom * dom.sxy_in_bottom * dom.by1minus' .+
-                            dom.Dx1top    * dom.sxy_in_top    * dom.by1plus'
-            Syx10_star .= -(dom.Dx1' * dom.Syx * dom.Dy0) .+
-                            dom.bx1minus * dom.syx_in_left  * dom.Dy1left'  .+
-                            dom.bx1plus  * dom.syx_in_right * dom.Dy1right'
-            Syy01_star .= -(dom.Dx0' * dom.Syy * dom.Dy1) .+
-                            dom.Dx1bottom * dom.syy_in_bottom * dom.by1minus' .+
-                            dom.Dx1top    * dom.syy_in_top    * dom.by1plus'
+            Sxx10_star .= -(dom.Dx1' * dom.Sxx * dom.Dy0) .+ dom.bx1minus * dom.sxx_in_left * dom.Dy1left'  .+ dom.bx1plus * dom.sxx_in_right * dom.Dy1right'
+            Sxy01_star .= -(dom.Dx0' * dom.Sxy * dom.Dy1) .+ dom.Dx1bottom * dom.sxy_in_bottom * dom.by1minus' .+ dom.Dx1top * dom.sxy_in_top    * dom.by1plus'
+            Syx10_star .= -(dom.Dx1' * dom.Syx * dom.Dy0) .+ dom.bx1minus * dom.syx_in_left  * dom.Dy1left'  .+ dom.bx1plus  * dom.syx_in_right * dom.Dy1right'
+            Syy01_star .= -(dom.Dx0' * dom.Syy * dom.Dy1) .+ dom.Dx1bottom * dom.syy_in_bottom * dom.by1minus' .+ dom.Dx1top    * dom.syy_in_top    * dom.by1plus'
 
             Sxx10_hat = to_hat(Sxx10_star, dom.LX1, dom.LY1)
             Sxy01_hat = to_hat(Sxy01_star, dom.LX1, dom.LY1)
@@ -614,10 +567,8 @@ function run_simulation()
             sim_data.Ux_plot_buffer1 .= dom.Uxhat
             sim_data.Ux_plot_buffer2 .= dom.Uyhat
 
-            dom.Uxhat .= 2 .* sim_data.Ux_plot_buffer1 .- dom.Uxhat_old .+
-                          (sim_data.dt^2 / sim_data.rho) .* (Sxx10_hat .+ Sxy01_hat .+ dom.F_hat_x)
-            dom.Uyhat .= 2 .* sim_data.Ux_plot_buffer2 .- dom.Uyhat_old .+
-                          (sim_data.dt^2 / sim_data.rho) .* (Syx10_hat .+ Syy01_hat .+ dom.F_hat_y)
+            dom.Uxhat .= 2 .* sim_data.Ux_plot_buffer1 .- dom.Uxhat_old .+ (sim_data.dt^2 / sim_data.rho) .* (Sxx10_hat .+ Sxy01_hat .+ dom.F_hat_x)
+            dom.Uyhat .= 2 .* sim_data.Ux_plot_buffer2 .- dom.Uyhat_old .+ (sim_data.dt^2 / sim_data.rho) .* (Syx10_hat .+ Syy01_hat .+ dom.F_hat_y)
 
             dom.Uxhat_old .= sim_data.Ux_plot_buffer1
             dom.Uyhat_old .= sim_data.Ux_plot_buffer2
